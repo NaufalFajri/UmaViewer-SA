@@ -34,7 +34,7 @@ public static class PMXMaterialTextureExporter
                 cache.TryGetValue(profile.CacheKey, out Result cached) && cached != null && cached.Status == "baked")
                 return cached;
 
-            baked = Bake(profile);
+            baked = Bake(profile, false);
             byte[] png = baked.EncodeToPNG();
             string digest;
             using (SHA256 hash = SHA256.Create())
@@ -66,15 +66,18 @@ public static class PMXMaterialTextureExporter
 
     /// <summary>供真实 GPU 夹具直接取得烘焙贴图。</summary>
     public static Texture2D Bake(Renderer renderer, int slot, Material source)
+        => Bake(renderer, slot, source, false);
+
+    public static Texture2D Bake(Renderer renderer, int slot, Material source, bool alphaMaskToAlpha)
     {
         if (!PMXMaterialBakeProfile.TryCreate(renderer, slot, source, out PMXMaterialBakeProfile profile,
                 out string status, out string reason))
             throw new InvalidOperationException("材质烘焙配置不可用：" + status + "；" + reason);
         if (profile == null) throw new InvalidOperationException("材质烘焙配置为空。");
-        return Bake(profile);
+        return Bake(profile, alphaMaskToAlpha);
     }
 
-    private static Texture2D Bake(PMXMaterialBakeProfile profile)
+    private static Texture2D Bake(PMXMaterialBakeProfile profile, bool alphaMaskToAlpha)
     {
         if (profile.Main == null || profile.Main.width <= 0 || profile.Main.height <= 0)
             throw new InvalidOperationException("主贴图尺寸无效。");
@@ -109,6 +112,7 @@ public static class PMXMaterialTextureExporter
                 hideFlags = HideFlags.HideAndDontSave
             };
             profile.Configure(bakeMaterial);
+            bakeMaterial.SetFloat("_AlphaMaskToAlpha", alphaMaskToAlpha ? 1f : 0f);
             GL.sRGBWrite = false;
             Graphics.Blit(profile.Main, target, bakeMaterial, 0);
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Gallop;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ internal sealed class PMXExportStateSnapshot : IDisposable
     private readonly UmaContainerCharacter _container;
     private readonly TransformState[] _transforms;
     private readonly MorphState[] _morphs;
+    private readonly EmotionState[] _emotions;
     private readonly BindPropertyState[] _bindProperties;
     private readonly FaceOverrideData _faceOverrideData;
     private readonly bool _bodyAnimatorEnabled;
@@ -41,6 +43,12 @@ internal sealed class PMXExportStateSnapshot : IDisposable
     {
         internal BindProperty Property;
         internal float Value;
+    }
+
+    private struct EmotionState
+    {
+        internal FaceTypeData Emotion;
+        internal float Weight;
     }
 
     internal PMXExportStateSnapshot(UmaContainerCharacter container)
@@ -107,6 +115,19 @@ internal sealed class PMXExportStateSnapshot : IDisposable
         {
             _morphs = new MorphState[0];
             _bindProperties = new BindPropertyState[0];
+        }
+
+        List<FaceTypeData> emotions = container.FaceEmotionKeyTarget != null
+            ? container.FaceEmotionKeyTarget.FaceEmotionKey
+            : null;
+        _emotions = new EmotionState[emotions != null ? emotions.Count : 0];
+        for (int i = 0; i < _emotions.Length; i++)
+        {
+            _emotions[i] = new EmotionState
+            {
+                Emotion = emotions[i],
+                Weight = emotions[i].weight
+            };
         }
 
     }
@@ -201,6 +222,11 @@ internal sealed class PMXExportStateSnapshot : IDisposable
     private void RestoreFacialState()
     {
         _container.FaceOverrideData = _faceOverrideData;
+        for (int i = 0; i < _emotions.Length; i++)
+        {
+            EmotionState state = _emotions[i];
+            state.Emotion.weight = state.Weight;
+        }
         for (int i = 0; i < _morphs.Length; i++)
         {
             MorphState state = _morphs[i];

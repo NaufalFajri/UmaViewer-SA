@@ -4,6 +4,9 @@ using SFB;
 
 using UnityEngine;
 using UnityEngine.UI;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
 
 public class UISettingsModel : MonoBehaviour
 {
@@ -104,25 +107,40 @@ public class UISettingsModel : MonoBehaviour
         if (container)
         {
             var entry = container.CharaEntry;
-            var path = StandaloneFileBrowser.SaveFilePanel("Save PMX File", Config.Instance.MainPath, $"{entry.Id}_{entry.GetName()}", "pmx");
-            if (!string.IsNullOrEmpty(path))
-            {
-                ModelExporter.ExportModel(container, path);
-            }
+            ExportContainer(container, $"{entry.Id}_{entry.GetName()}");
         }
 
         var prop_container = Builder.CurrentOtherContainer;
         if (prop_container)
-        {
-            var path = StandaloneFileBrowser.SaveFilePanel("Save PMX File", Config.Instance.MainPath, $"{prop_container}", "pmx");
-            if (!string.IsNullOrEmpty(path))
-            {
-                ModelExporter.ExportModel(prop_container, path);
-            }
-        }
+            ExportContainer(prop_container, prop_container.name);
 
 #else
         UmaViewerUI.Instance.ShowMessage("Not supported on this platform", UIMessageType.Warning);
 #endif
     }
+
+#if UNITY_STANDALONE || UNITY_EDITOR
+    private static void ExportContainer(UmaContainer container, string defaultName)
+    {
+        bool exportDff = false;
+#if UNITY_EDITOR
+        int choice = EditorUtility.DisplayDialogComplex(
+            "Export Model", "Choose an export format.", "PMX", "Cancel", "GTA SA DFF + TXD");
+        if (choice == 1) return;
+        exportDff = choice == 2;
+#endif
+        string extension = exportDff ? "dff" : "pmx";
+        string path = StandaloneFileBrowser.SaveFilePanel(
+            exportDff ? "Save GTA SA DFF File" : "Save PMX File",
+            Config.Instance.MainPath, defaultName, extension);
+        if (string.IsNullOrEmpty(path)) return;
+        if (!exportDff)
+        {
+            ModelExporter.ExportModel(container, path);
+            return;
+        }
+
+        ModelExporter.ExportGtaSaDff(container, path);
+    }
+#endif
 }

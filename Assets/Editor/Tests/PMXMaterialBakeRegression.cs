@@ -66,6 +66,7 @@ public static class PMXMaterialBakeRegression
         var results = new List<CaseResult>();
         RunCase(results, "遮罩R切换主色与阴影色", TestRedMask);
         RunCase(results, "G通道伪高光及Alpha保留", TestHighlightAndAlpha);
+        RunCase(results, "GTA输出将Base.B烘入Alpha", TestAlphaMaskToAlpha);
         RunCase(results, "Uma/Face不叠加G通道", TestFaceNoHighlight);
         RunCase(results, "Base.B裁剪Alpha", TestClip);
         RunCase(results, "不同遮罩尺寸与UV偏移", TestMaskSizeAndOffset);
@@ -147,6 +148,19 @@ public static class PMXMaterialBakeRegression
                 Solid(4, 4, C32(255, 128, 255, 255), true));
             Texture2D baked = Bake(f.Renderer, 0, f.Material);
             AssertColor(baked, C32(153, 179, 204, 64), 4);
+        }
+    }
+
+    private static void TestAlphaMaskToAlpha()
+    {
+        using (Fixture f = NewFixture())
+        {
+            SetInputs(f.Material, Solid(4, 4, C32(51, 102, 153, 64), false),
+                Solid(4, 4, C32(15, 30, 45, 255), false),
+                Solid(4, 4, C32(255, 0, 128, 255), true));
+            Texture2D baked = PMXMaterialTextureExporter.Bake(f.Renderer, 0, f.Material, true);
+            TemporaryObjects.Add(baked);
+            AssertColor(baked, C32(51, 102, 153, 128), 4);
         }
     }
 

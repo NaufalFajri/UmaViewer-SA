@@ -31,9 +31,10 @@ internal sealed class PMXMaterialBakeProfile
             return false;
         }
         bool local = shader == "Uma/Base";
-        bool face = shader == "Gallop/3D/Chara/ToonFace/TSER" || shader == "Uma/Face";
-        if (!local && shader != "Gallop/3D/Chara/Toon/TSER" &&
-            shader != "Gallop/3D/Chara/ToonHair/TSER" && shader != "Gallop/3D/Chara/NolineToon/TSER" && !face)
+        bool gallopTser = IsGallopTserShader(shader);
+        bool face = (gallopTser && shader.IndexOf("/ToonFace/", StringComparison.Ordinal) >= 0) ||
+            shader == "Uma/Face";
+        if (!local && !gallopTser && !face)
         {
             return false;
         }
@@ -92,6 +93,15 @@ internal sealed class PMXMaterialBakeProfile
         status = "ready";
         reason = null;
         return true;
+    }
+
+    private static bool IsGallopTserShader(string shader)
+    {
+        const string prefix = "Gallop/3D/Chara/";
+        if (!shader.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        int variantStart = shader.LastIndexOf('/') + 1;
+        return variantStart < shader.Length &&
+            shader.IndexOf("TSER", variantStart, StringComparison.Ordinal) == variantStart;
     }
 
     internal void Configure(Material target)

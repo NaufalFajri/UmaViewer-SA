@@ -19,7 +19,7 @@ Shader "Hidden/UmaViewer/PMXMaterialLayerBake"
             sampler2D _DiffuseTex, _ShadeTex, _MaskTex;
             float4 _DiffuseTex_ST, _ShadeTex_ST, _MaskTex_ST;
             float4 _DecodeColor, _DecodeMask, _Tint;
-            float _OutputLinear, _ClipThreshold, _HighlightStrength;
+            float _OutputLinear, _ClipThreshold, _HighlightStrength, _AlphaMaskToAlpha;
 
             float3 Encoded(float3 color, float decode)
             {
@@ -39,7 +39,8 @@ Shader "Hidden/UmaViewer/PMXMaterialLayerBake"
                 float3 color = lerp(shade, main.rgb, saturate(mask.r)) * _Tint.rgb;
                 color = lerp(color, float3(1, 1, 1), saturate(mask.g * _HighlightStrength));
                 float alpha = main.a * _Tint.a;
-                if (_ClipThreshold > 0) alpha *= step(_ClipThreshold, mask.b);
+                if (_AlphaMaskToAlpha > 0.5) alpha = mask.b;
+                else if (_ClipThreshold > 0) alpha *= step(_ClipThreshold, mask.b);
                 color = saturate(color);
                 if (_OutputLinear > 0.5) color = float3(GammaToLinearSpaceExact(color.r),
                     GammaToLinearSpaceExact(color.g), GammaToLinearSpaceExact(color.b));

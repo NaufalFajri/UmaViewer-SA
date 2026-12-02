@@ -94,6 +94,54 @@ public class ModelExporter
         UmaViewerUI.Instance.ShowMessage($"PMX Save at {path}", UIMessageType.Success);
     }
 
+    public static void ExportGtaSaDff(UmaContainer container, string path)
+    {
+        if (container == null) throw new ArgumentNullException(nameof(container));
+        UmaContainerCharacter character = container as UmaContainerCharacter;
+        PMXExportStateSnapshot snapshot = character != null ? new PMXExportStateSnapshot(character) : null;
+        try
+        {
+            if (snapshot != null)
+            {
+                snapshot.FreezeForExport();
+                GtaSaDffModelBuilder.ApplyGtaSaTPose(character);
+                ApplyGtaSaDefaultFace(character);
+            }
+            GtaSaDffModelBuilder.Export(container, path);
+        }
+        catch (Exception exception)
+        {
+            Debug.LogException(exception);
+            UmaViewerUI.Instance?.ShowMessage("GTA SA DFF/TXD export failed: " + exception.Message, UIMessageType.Error);
+            throw;
+        }
+        finally
+        {
+            snapshot?.Dispose();
+        }
+
+        UmaViewerUI.Instance?.ShowMessage(
+            $"GTA SA DFF saved: {path}\nTXD saved: {Path.ChangeExtension(path, ".txd")}",
+            UIMessageType.Success);
+    }
+
+    private static void ApplyGtaSaDefaultFace(UmaContainerCharacter character)
+    {
+        FaceEmotionKeyTarget target = character.FaceEmotionKeyTarget;
+        if (target == null || target.FaceEmotionKey == null)
+            throw new InvalidOperationException("Cannot apply GTA SA's default FutuA face: face emotion data is unavailable.");
+
+        FaceTypeData futuA = target.FaceEmotionKey.FirstOrDefault(
+            emotion => string.Equals(emotion.label,
+                nameof(LiveTimelineDefine.FacialId.FutuA), StringComparison.Ordinal));
+        if (futuA == null)
+            throw new InvalidOperationException("Cannot apply GTA SA's default FutuA face: FutuA emotion was not found.");
+
+        foreach (FaceTypeData emotion in target.FaceEmotionKey)
+            emotion.weight = 0f;
+        target.ChangeEmotionWeight(futuA, 1f);
+    }
+
     public static RawMMDModel ReadPMXModel(UmaContainer container, string[] textures, CharaEntry entry = null,
         string textureDirectory = null)
     {
